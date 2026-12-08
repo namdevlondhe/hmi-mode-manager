@@ -1,0 +1,72 @@
+stateDiagram-v2
+    %% Generated from the "HMI modes" statechart by hmi-mode-manager. Do not edit by hand.
+    [*] --> Off
+    Off
+    state On {
+        state Driving {
+            [*] --> Parked
+            Parked
+            Idling
+            Moving : Moving
+            Moving : entry / restrict UX
+            Moving : exit / lift UX restrictions
+            Parked --> Idling : GearChanged [not P]
+            Idling --> Parked : GearChanged [P]
+            Idling --> Moving : SpeedChanged [speed > 0]
+            Moving --> Idling : SpeedChanged [speed = 0]
+            Moving --> Parked : GearChanged [P]
+        }
+        --
+        state Screen {
+            [*] --> Apps
+            state Apps {
+                [*] --> Home : history
+                Home
+                Media
+                Navigation
+            }
+            state RearCamera {
+                [*] --> CameraLive
+                CameraLive
+                CameraHold
+                CameraLive --> CameraHold : GearChanged [D or N]
+                CameraHold --> CameraLive : GearChanged [R]
+            }
+            Apps --> RearCamera : GearChanged [R]
+            RearCamera --> Apps : GearChanged [P]
+            RearCamera --> Apps : SpeedChanged [speed > 10 km/h] (from CameraHold)
+            RearCamera --> Apps : CameraDismissed (from CameraHold)
+            RearCamera --> Apps : after 8s (from CameraHold)
+            note right of Apps
+                AppSelected [Home] → Home
+                AppSelected [Media] → Media
+                AppSelected [Navigation] → Navigation
+            end note
+            note right of RearCamera
+                entry / show camera
+                exit / hide camera
+            end note
+        }
+        --
+        state Access {
+            [*] --> Owner : history
+            Owner
+            state Valet {
+                [*] --> ValetActive
+                ValetActive : ValetActive
+                ValetActive : ValetExitRequested / count wrong PIN
+                PinLockout : PinLockout
+                PinLockout : entry / reset attempts
+                ValetActive --> PinLockout : ValetExitRequested [last attempt]
+                PinLockout --> ValetActive : after 30s
+            }
+            Owner --> Valet : ValetRequested [parked and 4-digit PIN] / store PIN
+            Valet --> Owner : ValetExitRequested [PIN matches] / clear PIN (from ValetActive)
+            note right of Valet
+                entry / hide personal data
+                exit / show personal data
+            end note
+        }
+    }
+    Off --> On : IgnitionOn
+    On --> Off : IgnitionOff

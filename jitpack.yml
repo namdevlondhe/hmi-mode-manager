@@ -1,0 +1,4 @@
+jdk:
+  - openjdk17
+install:
+  - ./gradlew :statechart:publishToMavenLocal :statechart-coroutines:publishToMavenLocal -x test

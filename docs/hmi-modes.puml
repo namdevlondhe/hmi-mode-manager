@@ -1,0 +1,72 @@
+@startuml
+' Generated from the "HMI modes" statechart by hmi-mode-manager. Do not edit by hand.
+title HMI modes
+hide empty description
+
+state Off
+state On {
+  state Driving {
+    state Parked
+    state Idling
+    state Moving
+    Moving : entry / restrict UX
+    Moving : exit / lift UX restrictions
+    [*] --> Parked
+    Parked --> Idling : GearChanged [not P]
+    Idling --> Parked : GearChanged [P]
+    Idling --> Moving : SpeedChanged [speed > 0]
+    Moving --> Idling : SpeedChanged [speed = 0]
+    Moving --> Parked : GearChanged [P]
+  }
+  --
+  state Screen {
+    state Apps {
+      state Home
+      state Media
+      state Navigation
+      [*] --> [H]
+      [H] --> Home
+    }
+    state RearCamera {
+      state CameraLive
+      state CameraHold
+      [*] --> CameraLive
+      CameraLive --> CameraHold : GearChanged [D or N]
+      CameraHold --> CameraLive : GearChanged [R]
+    }
+    RearCamera : entry / show camera
+    RearCamera : exit / hide camera
+    [*] --> Apps
+    Apps --> RearCamera : GearChanged [R]
+    Apps --> Home : AppSelected [Home]
+    Apps --> Media : AppSelected [Media]
+    Apps --> Navigation : AppSelected [Navigation]
+    RearCamera --> Apps : GearChanged [P]
+    CameraHold --> Apps : SpeedChanged [speed > 10 km/h]
+    CameraHold --> Apps : CameraDismissed
+    CameraHold --> Apps : after 8s
+  }
+  --
+  state Access {
+    state Owner
+    state Valet {
+      state ValetActive
+      ValetActive : ValetExitRequested / count wrong PIN
+      state PinLockout
+      PinLockout : entry / reset attempts
+      [*] --> ValetActive
+      ValetActive --> PinLockout : ValetExitRequested [last attempt]
+      PinLockout --> ValetActive : after 30s
+    }
+    Valet : entry / hide personal data
+    Valet : exit / show personal data
+    [*] --> [H]
+    [H] --> Owner
+    Owner --> Valet : ValetRequested [parked and 4-digit PIN] / store PIN
+    ValetActive --> Owner : ValetExitRequested [PIN matches] / clear PIN
+  }
+}
+[*] --> Off
+Off --> On : IgnitionOn
+On --> Off : IgnitionOff
+@enduml

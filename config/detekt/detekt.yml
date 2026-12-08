@@ -1,0 +1,28 @@
+# Builds on detekt's default rules; only project-specific overrides live here.
+naming:
+  FunctionNaming:
+    # Allow PascalCase @Composable functions.
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+  MatchingDeclarationName:
+    # DSL files group a builder with its small scope types.
+    active: false
+
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    # Compose layout values (16.dp …) are design values; test data is data.
+    excludes: ['**/test/**', '**/sample/src/main/kotlin/**/ui/**']
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
+
+complexity:
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+    # Transition, the engine's internal model of one declared transition, has exactly seven parts.
+    constructorThreshold: 8
